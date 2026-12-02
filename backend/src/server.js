@@ -15,6 +15,7 @@ import progressRoutes from './routes/progressRoutes.js'
 import proteinRoutes from './routes/proteinRoutes.js'
 import rewardRoutes from './routes/rewardRoutes.js'
 import routineRoutes from './routes/routineRoutes.js'
+import waterLogRoutes from './routes/waterLogRoutes.js'
 import weightRoutes from './routes/weightRoutes.js'
 import workoutRoutes from './routes/workoutRoutes.js'
 import { requireMongoConnection } from './middleware/requireMongoConnection.js'
@@ -127,6 +128,7 @@ app.use('/api/diet', requireMongoConnection, dietRoutes)
 // must stay available even when MongoDB is down (see workoutRoutes.js).
 app.use('/api/workouts', workoutRoutes)
 app.use('/api/dailystats', requireMongoConnection, dailyStatsRoutes)
+app.use('/api/waterlogs', requireMongoConnection, waterLogRoutes)
 app.use('/api/weights', requireMongoConnection, weightRoutes)
 app.use('/api/challenges', requireMongoConnection, challengeRoutes)
 app.use('/api/progress', requireMongoConnection, progressRoutes)
