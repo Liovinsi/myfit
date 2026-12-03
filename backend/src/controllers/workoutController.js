@@ -13,6 +13,40 @@ function weekdayFromDateKey(dateKey) {
   return date.toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' })
 }
 
+const WORKOUT_DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+
+// The workout to save for a date: the weekday the user selected (`day`), or,
+// when none is sent, the date's own weekday. One workout is stored per date.
+function resolveWorkout(dateKey, requestedDay) {
+  if (requestedDay !== undefined && requestedDay !== null) {
+    if (!WORKOUT_DAYS.includes(requestedDay)) {
+      return { error: 'day must be a workout day (Monday to Saturday)' }
+    }
+
+    return { workout: getWorkoutByDay(requestedDay) }
+  }
+
+  const workout = getWorkoutByDay(weekdayFromDateKey(dateKey))
+
+  if (!workout) {
+    return { error: 'No workout is scheduled for this date' }
+  }
+
+  if (workout.day === 'Sunday') {
+    return { error: 'Sunday is a rest day' }
+  }
+
+  return { workout }
+}
+
+function alreadyCompletedResponse(res, existing, dateKey) {
+  return res.status(409).json({
+    code: 'WORKOUT_ALREADY_COMPLETED',
+    message: `${existing.day} - ${existing.workoutName} is already completed for ${dateKey}.`,
+    completion: existing
+  })
+}
+
 async function completionForDate(dateKey) {
   return WorkoutCompletion.findOne({ dateKey }).lean()
 }
@@ -73,22 +107,22 @@ export async function getWorkoutCompletion(req, res, next) {
 }
 
 export async function completeWorkout(req, res, next) {
+  const dateKey = req.body.dateKey || todayDateKey()
+
   try {
-    const dateKey = req.body.dateKey || todayDateKey()
-    const day = weekdayFromDateKey(dateKey)
-    const workout = getWorkoutByDay(day)
+    const { workout, error } = resolveWorkout(dateKey, req.body.day)
 
-    if (!workout) {
-      return res.status(400).json({ message: 'No workout is scheduled for this date' })
-    }
-
-    if (workout.day === 'Sunday') {
-      return res.status(400).json({ message: 'Sunday is a rest day' })
+    if (error) {
+      return res.status(400).json({ message: error })
     }
 
     const existing = await WorkoutCompletion.findOne({ dateKey }).lean()
 
     if (existing?.completed) {
+      if (existing.day !== workout.day) {
+        return alreadyCompletedResponse(res, existing, dateKey)
+      }
+
       return res.json({
         completion: existing,
         completed: true,
@@ -97,15 +131,22 @@ export async function completeWorkout(req, res, next) {
       })
     }
 
+    const setFields = {
+      day: workout.day,
+      workoutName: workout.workoutName,
+      completed: true,
+      completedAt: new Date()
+    }
+
+    // In-progress ticks for a different workout don't belong to this one.
+    if (existing && existing.day !== workout.day) {
+      setFields.completedExercises = []
+    }
+
     const completion = await WorkoutCompletion.findOneAndUpdate(
       { dateKey },
       {
-        $set: {
-          day: workout.day,
-          workoutName: workout.workoutName,
-          completed: true,
-          completedAt: new Date()
-        },
+        $set: setFields,
         $setOnInsert: { dateKey }
       },
       { new: true, upsert: true, runValidators: true }
@@ -119,7 +160,7 @@ export async function completeWorkout(req, res, next) {
     })
   } catch (error) {
     if (error.code === 11000) {
-      const completion = await WorkoutCompletion.findOne({ dateKey: req.body.dateKey || todayDateKey() }).lean()
+      const completion = await WorkoutCompletion.findOne({ dateKey }).lean()
       return res.json({
         completion,
         completed: true,
@@ -135,15 +176,10 @@ export async function completeWorkout(req, res, next) {
 export async function saveWorkoutProgress(req, res, next) {
   try {
     const dateKey = req.body.dateKey || todayDateKey()
-    const day = weekdayFromDateKey(dateKey)
-    const workout = getWorkoutByDay(day)
+    const { workout, error } = resolveWorkout(dateKey, req.body.day)
 
-    if (!workout) {
-      return res.status(400).json({ message: 'No workout is scheduled for this date' })
-    }
-
-    if (workout.day === 'Sunday') {
-      return res.status(400).json({ message: 'Sunday is a rest day' })
+    if (error) {
+      return res.status(400).json({ message: error })
     }
 
     const validExerciseNames = new Set(workout.exercises.map((exercise) => exercise.name))
@@ -152,6 +188,12 @@ export async function saveWorkoutProgress(req, res, next) {
 
     if (!hasCompletedExercises && !hasCardioCompleted) {
       return res.status(400).json({ message: 'completedExercises or cardioCompleted is required' })
+    }
+
+    const existing = await WorkoutCompletion.findOne({ dateKey }).lean()
+
+    if (existing?.completed && existing.day !== workout.day) {
+      return alreadyCompletedResponse(res, existing, dateKey)
     }
 
     const setFields = {}
@@ -166,17 +208,23 @@ export async function saveWorkoutProgress(req, res, next) {
       setFields.cardioCompleted = req.body.cardioCompleted
     }
 
+    // Switching this date's in-progress workout to another weekday: the
+    // previous workout's ticks don't apply to the new one.
+    if (existing && existing.day !== workout.day) {
+      setFields.day = workout.day
+      setFields.workoutName = workout.workoutName
+      setFields.completedExercises = setFields.completedExercises || []
+    }
+
+    const setOnInsert = { dateKey, day: workout.day, workoutName: workout.workoutName, completed: false }
+
+    for (const field of Object.keys(setFields)) {
+      delete setOnInsert[field]
+    }
+
     const completion = await WorkoutCompletion.findOneAndUpdate(
       { dateKey },
-      {
-        $set: setFields,
-        $setOnInsert: {
-          dateKey,
-          day: workout.day,
-          workoutName: workout.workoutName,
-          completed: false
-        }
-      },
+      { $set: setFields, $setOnInsert: setOnInsert },
       { new: true, upsert: true, runValidators: true }
     ).lean()
 

@@ -1,5 +1,3 @@
-import Food from '../models/Food.js'
-
 const regularFoods = [
   ['Chapathi', 'Meal', 2, 'medium', 200, 6, 5, 36, 5, 'Editable starter value.'],
   ['Medium Dosa', 'Breakfast', 2, 'pieces', 260, 6, 2, 0, 0, 'Editable starter value.'],
@@ -25,45 +23,18 @@ const regularFoods = [
   ['Egg with Onion & Carrot', 'Dinner', 1, 'egg', 96, 6.9, 1.3, 6.1, 4.9, '1 whole egg with onion and carrot. Editable starter value.']
 ]
 
-export async function seedRegularFoods() {
-  const oldStarterNames = [
-    'Dosa',
-    'Rice',
-    'Dal',
-    'Idli',
-    'Upma',
-    'Vegetable Sabzi',
-    'Egg',
-    'Milk'
-  ]
+// Starter foods from an earlier version of the app. They used to be deleted
+// on every start; that clean-up now runs once (see seed/runSeeds.js).
+export const OLD_STARTER_NAMES = ['Dosa', 'Rice', 'Dal', 'Idli', 'Upma', 'Vegetable Sabzi', 'Egg', 'Milk']
 
-  await Food.deleteMany({
-    name: { $in: oldStarterNames },
-    notes: 'Editable starter value.'
-  })
+export const STARTER_NOTE = 'Editable starter value.'
 
-  for (const [name, category, amount, unit, calories, protein, fiber, carbs, fat, notes] of regularFoods) {
-    const food = await Food.findOne({ name })
-    const payload = {
-      name,
-      category,
-      defaultQuantity: { amount, unit },
-      nutrition: { calories, protein, fiber, carbs, fat },
-      notes
-    }
-
-    if (!food) {
-      await Food.create(payload)
-      continue
-    }
-
-    if (food.notes === 'Editable starter value.' || !food.notes) {
-      await Food.updateOne({ _id: food._id }, { $set: payload })
-    } else if (food.nutrition.carbs === undefined || food.nutrition.fat === undefined) {
-      await Food.updateOne(
-        { _id: food._id },
-        { $set: { 'nutrition.carbs': food.nutrition.carbs ?? 0, 'nutrition.fat': food.nutrition.fat ?? 0 } }
-      )
-    }
-  }
+export function regularFoodPayloads() {
+  return regularFoods.map(([name, category, amount, unit, calories, protein, fiber, carbs, fat, notes]) => ({
+    name,
+    category,
+    defaultQuantity: { amount, unit },
+    nutrition: { calories, protein, fiber, carbs, fat },
+    notes
+  }))
 }

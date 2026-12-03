@@ -20,9 +20,7 @@ import waterLogRoutes from './routes/waterLogRoutes.js'
 import weightRoutes from './routes/weightRoutes.js'
 import workoutRoutes from './routes/workoutRoutes.js'
 import { requireMongoConnection } from './middleware/requireMongoConnection.js'
-import { seedRegularFoods } from './seed/regularFoods.js'
-import { seedProteinFoods } from './seed/proteinFoods.js'
-import { uploadsDir } from './utils/uploadStorage.js'
+import { runStartupSeeds } from './seed/runSeeds.js'
 
 dotenv.config()
 
@@ -97,7 +95,6 @@ app.use(
   })
 )
 app.use(express.json())
-app.use('/uploads', express.static(uploadsDir))
 
 // Every /api response reflects live MongoDB state and must never be served
 // stale by the browser or an intermediary (a GET right after a save must
@@ -168,8 +165,8 @@ async function connectWithRetry() {
     await connectDB()
 
     if (mongoose.connection.readyState === 1) {
-      await seedRegularFoods()
-      await seedProteinFoods()
+      // Seeds starter foods once; never overwrites or restores user changes.
+      await runStartupSeeds()
     }
   } catch (error) {
     // Don't let a MongoDB outage take down the whole API — routes that don't

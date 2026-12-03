@@ -6,6 +6,7 @@ import Toast from '../components/common/Toast.jsx'
 import TodaysDiet from '../components/diet/TodaysDiet.jsx'
 import { api, getTodayKey } from '../lib/api.js'
 import { useToast } from '../lib/useToast.js'
+import { isValidDateKey } from '../lib/dateKey.js'
 
 const emptyForm = {
   name: '',
@@ -418,6 +419,10 @@ export default function ProteinFood() {
                 type="date"
                 value={selectedDate}
                 onChange={(event) => {
+                  // Ignore a cleared/invalid field: keep the current date and selection.
+                  if (!isValidDateKey(event.target.value)) {
+                    return
+                  }
                   setSelectedDate(event.target.value)
                   setSelectedProtein(null)
                   setSelectedMeal('')

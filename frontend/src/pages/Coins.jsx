@@ -3,6 +3,7 @@ import { ErrorState, LoadingState } from '../components/common/StatusState.jsx'
 import RewardHistorySection from '../components/coins/RewardHistorySection.jsx'
 import TodaysRewardsSection from '../components/coins/TodaysRewardsSection.jsx'
 import { api, getTodayKey } from '../lib/api.js'
+import { isValidDateKey } from '../lib/dateKey.js'
 
 const REWARD_ICONS = {
   workout: '🏋️',
@@ -55,12 +56,19 @@ export default function Coins() {
   }, [])
 
   async function lookupDateRewards(dateKey) {
-    setLookupDate(dateKey)
-
+    // Clearing the optional lookup date resets the result (existing
+    // behaviour); an invalid date is ignored and never sent to the API.
     if (!dateKey) {
+      setLookupDate('')
       setLookupResult(null)
       return
     }
+
+    if (!isValidDateKey(dateKey)) {
+      return
+    }
+
+    setLookupDate(dateKey)
 
     setLookupLoading(true)
     setError('')

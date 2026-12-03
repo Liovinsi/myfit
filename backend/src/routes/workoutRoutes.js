@@ -1,3 +1,4 @@
+import { withDateValidation } from '../utils/dateKey.js'
 import { Router } from 'express'
 import {
   completeWorkout,
@@ -9,7 +10,7 @@ import {
 } from '../controllers/workoutController.js'
 import { requireMongoConnection } from '../middleware/requireMongoConnection.js'
 
-const router = Router()
+const router = withDateValidation(Router())
 
 // The workout plan itself is static data (backend/src/data/workoutPlan.js), so
 // it must stay readable even when MongoDB is unavailable. Only the completion

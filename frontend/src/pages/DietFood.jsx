@@ -1,4 +1,4 @@
-import { Plus } from 'lucide-react'
+import { Plus, Search, X } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import AfreshCounter from '../components/diet/AfreshCounter.jsx'
 import FoodCard from '../components/diet/FoodCard.jsx'
@@ -9,9 +9,12 @@ import { EmptyState, ErrorState, LoadingState } from '../components/common/Statu
 import Toast from '../components/common/Toast.jsx'
 import { api, getTodayKey } from '../lib/api.js'
 import { useToast } from '../lib/useToast.js'
+import { isValidDateKey } from '../lib/dateKey.js'
+import { filterFoods } from '../lib/foodSearch.js'
 
 export default function DietFood() {
   const [foods, setFoods] = useState([])
+  const [searchQuery, setSearchQuery] = useState('')
   const [diet, setDiet] = useState({ entries: [], meals: {}, totals: {} })
   const [selectedFoodIds, setSelectedFoodIds] = useState([])
   const [isLoading, setLoading] = useState(true)
@@ -179,6 +182,8 @@ export default function DietFood() {
     }
   }
 
+  const visibleFoods = useMemo(() => filterFoods(foods, searchQuery), [foods, searchQuery])
+
   if (isLoading) {
     return <LoadingState label="Loading Diet Food..." />
   }
@@ -228,6 +233,10 @@ export default function DietFood() {
                 type="date"
                 value={selectedDate}
                 onChange={(event) => {
+                  // Ignore a cleared/invalid field: keep the current date and selection.
+                  if (!isValidDateKey(event.target.value)) {
+                    return
+                  }
                   setSelectedDate(event.target.value)
                   setSelectedFoodIds([])
                   setShowMealSelector(false)
@@ -272,11 +281,60 @@ export default function DietFood() {
         />
       )}
 
+      {foods.length > 0 && (
+        <section className="dashboard-card p-4">
+          <label className="flex flex-col gap-2 text-sm font-bold text-slate-700">
+            Search foods
+            <span className="relative">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(event) => setSearchQuery(event.target.value)}
+                placeholder="e.g. chapathi, dosa, breakfast"
+                autoComplete="off"
+                enterKeyHint="search"
+                className="w-full rounded-xl border border-slate-200 py-2 pl-9 pr-10 font-semibold outline-none focus:border-accent"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                  aria-label="Clear search"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              )}
+            </span>
+          </label>
+          {searchQuery.trim() && (
+            <p className="mt-2 text-xs font-semibold text-slate-500" aria-live="polite">
+              Showing {visibleFoods.length} of {foods.length} foods
+            </p>
+          )}
+        </section>
+      )}
+
       {foods.length === 0 ? (
         <EmptyState title="No regular foods yet" message="Use Add Food to create your first reusable food." />
+      ) : visibleFoods.length === 0 ? (
+        <div className="space-y-3">
+          <EmptyState
+            title={`No foods match "${searchQuery.trim()}"`}
+            message="Try another word, or use Add Food to create it."
+          />
+          <button
+            type="button"
+            onClick={() => setSearchQuery('')}
+            className="rounded-xl border border-slate-200 px-5 py-3 text-sm font-extrabold text-slate-700 hover:bg-slate-100"
+          >
+            Clear search
+          </button>
+        </div>
       ) : (
         <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {foods.map((food) => (
+          {visibleFoods.map((food) => (
             <FoodCard
               key={food._id}
               food={food}

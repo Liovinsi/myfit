@@ -1,5 +1,6 @@
 import { Minus, Plus, Trash2 } from 'lucide-react'
 import { EmptyState } from '../common/StatusState.jsx'
+import { formatEntryQuantity } from '../../lib/foodLogDisplay.js'
 
 // Includes 'Snack' and 'Other', which only Daily Routine's Extra Today items use.
 const meals = ['Breakfast', 'Lunch', 'Mid Lunch', 'Evening Snack', 'Dinner', 'Snack', 'Other']
@@ -64,7 +65,7 @@ export default function TodaysDiet({ diet, onQuantityChange, onRemove, updatingI
                           <div>
                             <p className="text-base font-extrabold text-navy">☑ {entry.foodSnapshot.name}</p>
                             <p className="mt-1 text-sm font-semibold text-slate-500">
-                              {formatNumber(entry.quantity.amount)} {entry.quantity.unit}
+                              {formatEntryQuantity(entry, formatNumber)}
                             </p>
                             <p className="mt-1 text-sm font-bold text-slate-700">
                               {formatNumber(entry.nutrition.calories)} kcal | P {formatNumber(entry.nutrition.protein)} g
@@ -86,7 +87,7 @@ export default function TodaysDiet({ diet, onQuantityChange, onRemove, updatingI
                               <Minus className="h-4 w-4" />
                             </button>
                             <span className="min-w-24 rounded-xl bg-white px-3 py-2 text-center text-sm font-extrabold text-slate-700">
-                              {formatNumber(entry.quantity.amount)} {entry.quantity.unit}
+                              {formatEntryQuantity(entry, formatNumber)}
                             </span>
                             <button
                               type="button"

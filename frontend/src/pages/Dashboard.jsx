@@ -18,6 +18,7 @@ import StatCard from '../components/dashboard/StatCard.jsx'
 import TodaysChallengesCard from '../components/dashboard/TodaysChallengesCard.jsx'
 import WorkoutPreview from '../components/dashboard/WorkoutPreview.jsx'
 import { api, getTodayKey } from '../lib/api.js'
+import { nextDateKeyFromInput } from '../lib/dateKey.js'
 
 function formatToday(date = new Date()) {
   return date.toLocaleDateString('en-US', {
@@ -308,7 +309,7 @@ export default function Dashboard() {
           <input
             type="date"
             value={selectedDate}
-            onChange={(event) => setSelectedDate(event.target.value)}
+            onChange={(event) => setSelectedDate((current) => nextDateKeyFromInput(event.target.value, current))}
             className="rounded-xl border border-slate-200 px-3 py-2 font-semibold outline-none focus:border-accent"
           />
         </label>

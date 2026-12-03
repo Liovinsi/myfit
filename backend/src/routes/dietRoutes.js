@@ -1,3 +1,4 @@
+import { withDateValidation } from '../utils/dateKey.js'
 import { Router } from 'express'
 import {
   addSelectedFoods,
@@ -6,7 +7,7 @@ import {
   updateDietQuantity
 } from '../controllers/dietController.js'
 
-const router = Router()
+const router = withDateValidation(Router())
 
 router.get('/today', getTodayDiet)
 router.post('/today', addSelectedFoods)

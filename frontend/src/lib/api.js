@@ -120,16 +120,31 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ dateKey, day })
     }),
-  saveWorkoutProgress: ({ dateKey = getTodayKey(), completedExercises, cardioCompleted }) =>
+  saveWorkoutProgress: ({ dateKey = getTodayKey(), day, completedExercises, cardioCompleted }) =>
     request('/workouts/progress', {
       method: 'PATCH',
-      body: JSON.stringify({ dateKey, completedExercises, cardioCompleted })
+      body: JSON.stringify({ dateKey, day, completedExercises, cardioCompleted })
     }),
   getDailyStats: (dateKey = getTodayKey()) => request(`/dailystats/${dateKey}`),
   saveDailyStats: ({ dateKey = getTodayKey(), steps, waterMl, waterDeltaMl, caloriesBurned, afreshCount, afreshCountDelta }) =>
     request('/dailystats', {
       method: 'POST',
       body: JSON.stringify({ dateKey, steps, waterMl, waterDeltaMl, caloriesBurned, afreshCount, afreshCountDelta })
+    }),
+  getWaterLogs: (dateKey = getTodayKey()) => request(`/waterlogs/${dateKey}`),
+  createWaterLog: ({ clientId, dateKey, amountMl, loggedAt, source }) =>
+    request('/waterlogs', {
+      method: 'POST',
+      body: JSON.stringify({ clientId, dateKey, amountMl, loggedAt, source })
+    }),
+  updateWaterLog: (clientId, amountMl) =>
+    request(`/waterlogs/${encodeURIComponent(clientId)}`, {
+      method: 'PUT',
+      body: JSON.stringify({ amountMl })
+    }),
+  deleteWaterLog: (clientId) =>
+    request(`/waterlogs/${encodeURIComponent(clientId)}`, {
+      method: 'DELETE'
     }),
   getWeightEntry: (dateKey = getTodayKey()) => request(`/weights/${dateKey}`),
   getLatestWeight: () => request('/weights/latest'),
@@ -191,9 +206,52 @@ export const api = {
       method: 'PUT',
       body: JSON.stringify({ name })
     }),
+  getFoodScanUsage: () => request('/foodscan/usage'),
+  // Multipart upload of an already-resized JPEG. Errors carry the backend's
+  // `code` (e.g. DAILY_LIMIT_REACHED, AI_QUOTA_EXHAUSTED) so the UI can show
+  // a specific message.
+  analyzeFoodPhoto: async (imageBlob) => {
+    const formData = new FormData()
+    formData.append('image', imageBlob, 'food.jpg')
+
+    let response
+
+    try {
+      response = await fetch(`${API_BASE_URL}/foodscan/analyze`, {
+        method: 'POST',
+        cache: 'no-store',
+        body: formData
+      })
+    } catch (networkError) {
+      console.error(`Request to ${API_BASE_URL}/foodscan/analyze failed:`, networkError)
+      throw new Error('Cannot reach the MyFit server. Check your internet connection and try again.')
+    }
+
+    let body = null
+
+    try {
+      body = await response.json()
+    } catch {
+      // Non-JSON body; handled below.
+    }
+
+    if (!response.ok) {
+      const error = new Error(body?.message || `Scan failed (${response.status})`)
+      error.status = response.status
+      error.code = body?.code
+      throw error
+    }
+
+    return body
+  },
+  confirmFoodScan: ({ clientId, dateKey = getTodayKey(), meal, items }) =>
+    request('/foodscan/confirm', {
+      method: 'POST',
+      body: JSON.stringify({ clientId, dateKey, meal, items })
+    }),
   uploadProfileImage: async (file) => {
     const formData = new FormData()
-    formData.append('image', file)
+    formData.append('image', file, file.name || 'profile.jpg')
 
     let response
 

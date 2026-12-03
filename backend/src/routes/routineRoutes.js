@@ -1,3 +1,4 @@
+import { withDateValidation } from '../utils/dateKey.js'
 import { Router } from 'express'
 import {
   addExtraItem,
@@ -7,7 +8,7 @@ import {
   updateExtraItem
 } from '../controllers/routineController.js'
 
-const router = Router()
+const router = withDateValidation(Router())
 
 router.post('/extra', addExtraItem)
 router.patch('/extra/:id', updateExtraItem)

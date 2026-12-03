@@ -2,17 +2,11 @@ import { Flame, Moon, TrendingDown, TrendingUp } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { ErrorState, LoadingState } from '../components/common/StatusState.jsx'
 import { api, getTodayKey } from '../lib/api.js'
+import { isValidDateKey, nextDateKeyFromInput, previousDateKey } from '../lib/dateKey.js'
 
 const CALORIE_TARGET = 1300
 const PROTEIN_TARGET = 70
 const WATER_TARGET_ML = 3000
-
-function previousDateKey(dateKey) {
-  const [year, month, day] = dateKey.split('-').map(Number)
-  const date = new Date(Date.UTC(year, month - 1, day))
-  date.setUTCDate(date.getUTCDate() - 1)
-  return date.toISOString().slice(0, 10)
-}
 
 async function loadDaySnapshot(dateKey) {
   const [diet, stats, workout, weight] = await Promise.all([
@@ -84,6 +78,11 @@ export default function NightSummary() {
   const [isLoading, setLoading] = useState(true)
 
   useEffect(() => {
+    // Never load (or compute "yesterday" of) an empty/invalid date.
+    if (!isValidDateKey(selectedDate)) {
+      return undefined
+    }
+
     let isMounted = true
     setLoading(true)
     setError('')
@@ -138,7 +137,7 @@ export default function NightSummary() {
           <input
             type="date"
             value={selectedDate}
-            onChange={(event) => setSelectedDate(event.target.value)}
+            onChange={(event) => setSelectedDate((current) => nextDateKeyFromInput(event.target.value, current))}
             className="rounded-xl border border-white/20 bg-white/10 px-3 py-2 font-semibold text-white outline-none focus:border-white"
           />
         </label>

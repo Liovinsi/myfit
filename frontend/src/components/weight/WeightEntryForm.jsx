@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { nextDateKeyFromInput } from '../../lib/dateKey.js'
 
 export default function WeightEntryForm({ dateKey, weightKg, onDateChange, onSave, isSaving }) {
   const [weightInput, setWeightInput] = useState(weightKg != null ? String(weightKg) : '')
@@ -21,7 +22,7 @@ export default function WeightEntryForm({ dateKey, weightKg, onDateChange, onSav
           <input
             type="date"
             value={dateKey}
-            onChange={(event) => onDateChange(event.target.value)}
+            onChange={(event) => onDateChange(nextDateKeyFromInput(event.target.value, dateKey))}
             className="w-full rounded-xl border border-slate-200 px-3 py-2 font-semibold outline-none focus:border-accent"
           />
         </label>

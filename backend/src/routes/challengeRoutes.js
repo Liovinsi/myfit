@@ -1,7 +1,8 @@
+import { withDateValidation } from '../utils/dateKey.js'
 import { Router } from 'express'
 import { getTodayChallenges, getWeeklyChallenges } from '../controllers/challengeController.js'
 
-const router = Router()
+const router = withDateValidation(Router())
 
 router.get('/today', getTodayChallenges)
 router.get('/weekly', getWeeklyChallenges)

@@ -1,5 +1,3 @@
-import Food from '../models/Food.js'
-
 const proteinFoods = [
   ['Chicken Breast', 100, 'g', 165, 31, 0, 0, 3.6, 0, 0, 'Editable starter value.'],
   ['Whole Egg', 1, 'egg', 70, 6, 0, 0.4, 4.8, 0, 0, 'Editable starter value.'],
@@ -13,27 +11,12 @@ const proteinFoods = [
   ['Herbalife Protein Shake', 1, 'serving', 90, 15, 0, 2, 1, 0, 0, 'Herbalife personalized protein powder mixed with water. Editable starter value.']
 ]
 
-export async function seedProteinFoods() {
-  for (const [name, amount, unit, calories, protein, fiber, carbs, fat, sugar, caffeine, notes] of proteinFoods) {
-    const existingFood = await Food.findOne({ name })
-
-    if (existingFood) {
-      if (!existingFood.nutrition.carbs && !existingFood.nutrition.fat) {
-        await Food.updateOne(
-          { _id: existingFood._id },
-          { $set: { 'nutrition.carbs': carbs, 'nutrition.fat': fat } }
-        )
-      }
-
-      continue
-    }
-
-    await Food.create({
-      name,
-      category: 'Protein',
-      defaultQuantity: { amount, unit },
-      nutrition: { calories, protein, fiber, carbs, fat, sugar, caffeine },
-      notes
-    })
-  }
+export function proteinFoodPayloads() {
+  return proteinFoods.map(([name, amount, unit, calories, protein, fiber, carbs, fat, sugar, caffeine, notes]) => ({
+    name,
+    category: 'Protein',
+    defaultQuantity: { amount, unit },
+    nutrition: { calories, protein, fiber, carbs, fat, sugar, caffeine },
+    notes
+  }))
 }

@@ -7,6 +7,26 @@ import RoutineChecklistSection from '../components/routine/RoutineChecklistSecti
 import StepsTracker from '../components/routine/StepsTracker.jsx'
 import WaterTracker from '../components/routine/WaterTracker.jsx'
 import { api, getTodayKey } from '../lib/api.js'
+import { nextDateKeyFromInput } from '../lib/dateKey.js'
+
+// Last known DailyStats per day, so the Steps/Water cards still work offline.
+const STATS_CACHE_PREFIX = 'myfit-dailystats-cache-'
+
+function readCachedStats(dateKey) {
+  try {
+    return JSON.parse(localStorage.getItem(STATS_CACHE_PREFIX + dateKey) || 'null')
+  } catch {
+    return null
+  }
+}
+
+function writeCachedStats(stats) {
+  try {
+    if (stats?.dateKey) localStorage.setItem(STATS_CACHE_PREFIX + stats.dateKey, JSON.stringify(stats))
+  } catch {
+    // Storage unavailable: caching is best-effort.
+  }
+}
 
 function formatDisplayDate(dateKey) {
   const [year, month, day] = dateKey.split('-').map(Number)
@@ -36,8 +56,10 @@ export default function DailyRoutine() {
       const [routine, stats] = await Promise.all([api.getRoutine(selectedDate), api.getDailyStats(selectedDate)])
       setRoutineData(routine)
       setDailyStats(stats)
+      writeCachedStats(stats)
       setLoadStatus('ready')
     } catch (error) {
+      setDailyStats(readCachedStats(selectedDate) || { dateKey: selectedDate, steps: 0, waterMl: 0 })
       setLoadStatus('error')
       setLoadError(error.message)
     }
@@ -58,6 +80,11 @@ export default function DailyRoutine() {
       isMounted = false
     }
   }, [loadDay])
+
+  const updateDailyStats = useCallback((stats) => {
+    setDailyStats(stats)
+    writeCachedStats(stats)
+  }, [])
 
   async function refreshDailyStats() {
     try {
@@ -177,13 +204,23 @@ export default function DailyRoutine() {
           <input
             type="date"
             value={selectedDate}
-            onChange={(event) => setSelectedDate(event.target.value)}
+            onChange={(event) => setSelectedDate((current) => nextDateKeyFromInput(event.target.value, current))}
             className="rounded-xl border border-slate-200 px-3 py-2 font-semibold outline-none focus:border-accent"
           />
         </label>
       </section>
 
       {loadStatus === 'error' && <ErrorState message={loadError} onRetry={loadDay} />}
+
+      <section className="grid gap-4 sm:grid-cols-2">
+        <StepsTracker
+          key={`steps-${selectedDate}`}
+          dateKey={selectedDate}
+          steps={dailyStats.steps || 0}
+          onUpdate={updateDailyStats}
+        />
+        <WaterTracker dateKey={selectedDate} waterMl={dailyStats.waterMl || 0} onUpdate={updateDailyStats} />
+      </section>
 
       {routineData && (
         <>
@@ -204,11 +241,6 @@ export default function DailyRoutine() {
               />
             </div>
             {toggleError && <p className="mt-3 text-sm font-semibold text-rose-600">{toggleError}</p>}
-          </section>
-
-          <section className="grid gap-4 sm:grid-cols-2">
-            <StepsTracker dateKey={selectedDate} steps={dailyStats.steps || 0} onUpdate={setDailyStats} />
-            <WaterTracker dateKey={selectedDate} waterMl={dailyStats.waterMl || 0} onUpdate={setDailyStats} />
           </section>
 
           <section className="grid gap-4 md:grid-cols-2">

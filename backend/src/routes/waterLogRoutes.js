@@ -1,3 +1,4 @@
+import { withDateValidation } from '../utils/dateKey.js'
 import { Router } from 'express'
 import {
   createWaterLog,
@@ -6,7 +7,7 @@ import {
   updateWaterLog
 } from '../controllers/waterLogController.js'
 
-const router = Router()
+const router = withDateValidation(Router())
 
 router.get('/:dateKey', getWaterLogs)
 router.post('/', createWaterLog)

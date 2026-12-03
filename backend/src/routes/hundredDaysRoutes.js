@@ -1,3 +1,4 @@
+import { withDateValidation } from '../utils/dateKey.js'
 import { Router } from 'express'
 import {
   getHundredDaysChallenge,
@@ -5,7 +6,7 @@ import {
   toggleHundredDaysDay
 } from '../controllers/hundredDaysController.js'
 
-const router = Router()
+const router = withDateValidation(Router())
 
 router.get('/', getHundredDaysChallenge)
 router.patch('/day/:dayNumber', toggleHundredDaysDay)

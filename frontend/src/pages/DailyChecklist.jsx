@@ -2,6 +2,7 @@ import { CheckCircle2, Circle, Dumbbell, Droplets, HeartPulse, ListChecks, Utens
 import { useEffect, useState } from 'react'
 import { ErrorState, LoadingState } from '../components/common/StatusState.jsx'
 import { api, getTodayKey } from '../lib/api.js'
+import { nextDateKeyFromInput } from '../lib/dateKey.js'
 
 const checklistMeta = [
   { key: 'workoutCompleted', label: 'Workout Completed', icon: Dumbbell, manual: false },
@@ -85,7 +86,7 @@ export default function DailyChecklist() {
           <input
             type="date"
             value={selectedDate}
-            onChange={(event) => setSelectedDate(event.target.value)}
+            onChange={(event) => setSelectedDate((current) => nextDateKeyFromInput(event.target.value, current))}
             className="rounded-xl border border-slate-200 px-3 py-2 font-semibold outline-none focus:border-accent"
           />
         </label>

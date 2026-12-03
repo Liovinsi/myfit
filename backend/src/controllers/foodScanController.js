@@ -5,21 +5,15 @@ import ScannedFoodEntry from '../models/ScannedFoodEntry.js'
 import ScanUsage from '../models/ScanUsage.js'
 import { analyzeFoodImage, FoodScanError } from '../services/foodAnalysis.js'
 import { computeTotals, LOW_CONFIDENCE_THRESHOLD, sniffImageType, validateConfirmPayload } from '../utils/foodScanValidation.js'
+import { APP_TIME_ZONE, todayDateKey } from '../utils/dateKey.js'
 
 export const DAILY_SCAN_LIMIT = 5
-export const SCAN_TIME_ZONE = 'Asia/Kolkata'
+export const SCAN_TIME_ZONE = APP_TIME_ZONE
 export const SCAN_DIET_CATEGORY = 'AI Scan (estimate)'
-
-const indiaDateFormatter = new Intl.DateTimeFormat('en-CA', {
-  timeZone: SCAN_TIME_ZONE,
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit'
-})
 
 // The daily scan cap resets at midnight India time, not server (UTC) time.
 export function indiaDateKey(date = new Date()) {
-  return indiaDateFormatter.format(date)
+  return todayDateKey(date)
 }
 
 // Atomically takes one scan from today's allowance. Returns the new count, or

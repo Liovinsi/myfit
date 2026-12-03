@@ -1,3 +1,5 @@
+import { formatEntryQuantity } from '../../lib/foodLogDisplay.js'
+
 const MEALS = ['Breakfast', 'Lunch', 'Mid Lunch', 'Evening Snack', 'Dinner']
 
 export default function DietHistorySection({ meals, totals }) {
@@ -41,7 +43,7 @@ export default function DietHistorySection({ meals, totals }) {
                     <div>
                       <p className="text-sm font-extrabold text-navy">{entry.foodSnapshot.name}</p>
                       <p className="text-xs font-semibold text-slate-500">
-                        {entry.quantity.amount} {entry.quantity.unit}
+                        {formatEntryQuantity(entry)}
                       </p>
                     </div>
                     <div className="text-right text-xs font-semibold text-slate-500">

@@ -1,3 +1,4 @@
+import { isValidDateKey } from './dateKey.js'
 // Validation for the AI Food Scanner. Everything coming back from the model is
 // treated as untrusted input: unknown fields are dropped, strings are trimmed
 // and length-capped, numbers must be finite and inside sane ranges, and totals
@@ -11,7 +12,6 @@ const MAX_ITEMS = 15
 const NAME_MAX = 80
 const PORTION_MAX = 60
 const LIMITS = { calories: 3000, protein: 300, carbs: 300, fat: 300 }
-const DATE_KEY_PATTERN = /^\d{4}-\d{2}-\d{2}$/
 const CLIENT_ID_PATTERN = /^[A-Za-z0-9_-]{8,120}$/
 
 // Detects the real image type from the file's first bytes. The mimetype a
@@ -160,8 +160,8 @@ export function validateConfirmPayload(body) {
     return { error: 'clientId must be 8-120 letters, digits, "-" or "_"' }
   }
 
-  if (typeof dateKey !== 'string' || !DATE_KEY_PATTERN.test(dateKey)) {
-    return { error: 'dateKey must be YYYY-MM-DD' }
+  if (!isValidDateKey(dateKey)) {
+    return { error: 'dateKey must be a real date in YYYY-MM-DD format' }
   }
 
   if (!SCAN_MEALS.includes(meal)) {

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import ChallengeCard from '../components/challenges/ChallengeCard.jsx'
 import { ErrorState, LoadingState } from '../components/common/StatusState.jsx'
 import { api, getTodayKey } from '../lib/api.js'
+import { nextDateKeyFromInput } from '../lib/dateKey.js'
 
 export default function Challenges() {
   const [selectedDate, setSelectedDate] = useState(getTodayKey())
@@ -66,7 +67,7 @@ export default function Challenges() {
           <input
             type="date"
             value={selectedDate}
-            onChange={(event) => setSelectedDate(event.target.value)}
+            onChange={(event) => setSelectedDate((current) => nextDateKeyFromInput(event.target.value, current))}
             className="rounded-xl border border-slate-200 px-3 py-2 font-semibold outline-none focus:border-accent"
           />
         </label>

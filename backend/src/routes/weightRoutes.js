@@ -1,3 +1,4 @@
+import { withDateValidation } from '../utils/dateKey.js'
 import { Router } from 'express'
 import {
   getLatestWeight,
@@ -8,7 +9,7 @@ import {
   saveWeightGoal
 } from '../controllers/weightController.js'
 
-const router = Router()
+const router = withDateValidation(Router())
 
 router.get('/history', getWeightHistory)
 router.get('/latest', getLatestWeight)

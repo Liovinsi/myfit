@@ -1,3 +1,4 @@
+import { withDateValidation } from '../utils/dateKey.js'
 import { Router } from 'express'
 import {
   getDailyStats,
@@ -5,7 +6,7 @@ import {
   upsertDailyStats
 } from '../controllers/dailyStatsController.js'
 
-const router = Router()
+const router = withDateValidation(Router())
 
 router.get('/suggested-burn/:date', getSuggestedCaloriesBurned)
 router.get('/:date', getDailyStats)

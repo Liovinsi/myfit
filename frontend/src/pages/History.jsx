@@ -8,6 +8,7 @@ import ProteinHistorySection from '../components/history/ProteinHistorySection.j
 import WaterStepsHistorySection from '../components/history/WaterStepsHistorySection.jsx'
 import WorkoutHistorySection from '../components/history/WorkoutHistorySection.jsx'
 import { api, getTodayKey } from '../lib/api.js'
+import { nextDateKeyFromInput } from '../lib/dateKey.js'
 
 const CALORIE_TARGET = 1300
 const PROTEIN_TARGET = 70
@@ -121,7 +122,7 @@ export default function History() {
             <input
               type="date"
               value={selectedDate}
-              onChange={(event) => setSelectedDate(event.target.value)}
+              onChange={(event) => setSelectedDate((current) => nextDateKeyFromInput(event.target.value, current))}
               className="rounded-xl border border-slate-200 px-3 py-2 font-semibold outline-none focus:border-accent"
             />
             <button

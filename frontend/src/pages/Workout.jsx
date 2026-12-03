@@ -4,6 +4,7 @@ import Toast from '../components/common/Toast.jsx'
 import WorkoutDayPanel from '../components/workout/WorkoutDayPanel.jsx'
 import { api, getTodayKey } from '../lib/api.js'
 import { useToast } from '../lib/useToast.js'
+import { isValidDateKey } from '../lib/dateKey.js'
 
 const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 
@@ -91,6 +92,7 @@ export default function Workout() {
     try {
       const result = await api.saveWorkoutProgress({
         dateKey: selectedDate,
+        day: selectedDay,
         completedExercises,
         cardioCompleted
       })
@@ -114,6 +116,10 @@ export default function Workout() {
       setCompleting(false)
     }
   }
+
+  // A date stores one workout; only show it on that workout's own tab.
+  const completionForSelectedDay = completion?.day === selectedDay ? completion : null
+  const otherDayCompleted = Boolean(completion?.completed && completion.day !== selectedDay && selectedDay !== 'Sunday')
 
   if (isLoading) {
     return <LoadingState label="Loading Workout..." />
@@ -146,6 +152,10 @@ export default function Workout() {
             value={selectedDate}
             onChange={(event) => {
               const nextDate = event.target.value
+              // Ignore a cleared/invalid field: keep the current date and tab.
+              if (!isValidDateKey(nextDate)) {
+                return
+              }
               setSelectedDate(nextDate)
               setSelectedDay(dayFromDateKey(nextDate))
             }}
@@ -173,10 +183,17 @@ export default function Workout() {
         ))}
       </nav>
 
+      {otherDayCompleted && (
+        <p className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm font-semibold text-amber-800">
+          {completion.day} - {completion.workoutName} is already completed for {selectedDate}. Each date holds one
+          workout.
+        </p>
+      )}
+
       <WorkoutDayPanel
         workout={selectedWorkout}
         dateKey={selectedDate}
-        completion={completion}
+        completion={completionForSelectedDay}
         isCompleting={isCompleting}
         onComplete={completeSelectedWorkout}
         onProgressChange={saveWorkoutProgress}
