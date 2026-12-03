@@ -1,5 +1,6 @@
 import DietEntry from '../models/DietEntry.js'
 import Food from '../models/Food.js'
+import ScannedFoodEntry from '../models/ScannedFoodEntry.js'
 import { calculateNutrition, dateKeyFromRequest, todayDateKey } from '../utils/nutrition.js'
 
 // 'Snack' and 'Other' aren't offered when logging from the food catalog (see
@@ -128,6 +129,13 @@ export async function removeDietEntry(req, res, next) {
     if (!entry) {
       return res.status(404).json({ message: 'Diet entry not found' })
     }
+
+    // If this row came from an AI food scan, mark that item as removed on the
+    // scan record (no-op for every other entry).
+    await ScannedFoodEntry.updateOne(
+      { 'items.dietEntryId': entry._id },
+      { $set: { 'items.$.removedAt': new Date() } }
+    )
 
     res.status(204).send()
   } catch (error) {

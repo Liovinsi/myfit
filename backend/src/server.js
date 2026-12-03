@@ -8,6 +8,7 @@ import checklistRoutes from './routes/checklistRoutes.js'
 import dailyStatsRoutes from './routes/dailyStatsRoutes.js'
 import dietRoutes from './routes/dietRoutes.js'
 import foodRoutes from './routes/foodRoutes.js'
+import foodScanRoutes from './routes/foodScanRoutes.js'
 import healthRoutes from './routes/healthRoutes.js'
 import hundredDaysRoutes from './routes/hundredDaysRoutes.js'
 import profileRoutes from './routes/profileRoutes.js'
@@ -27,6 +28,10 @@ dotenv.config()
 
 const app = express()
 const port = process.env.PORT || 5000
+
+// Render terminates TLS at one proxy hop; trust it so req.ip is the real
+// client address (used by the food scanner's per-IP rate limit).
+app.set('trust proxy', 1)
 
 const defaultAllowedOrigins = [
   // Vite's default dev port, plus the next one it falls back to when 5173
@@ -123,6 +128,7 @@ app.use('/api/fooditems', requireMongoConnection, foodRoutes)
 app.use('/api/foods', requireMongoConnection, foodRoutes)
 app.use('/api/proteins', requireMongoConnection, proteinRoutes)
 app.use('/api/foodlogs', requireMongoConnection, dietRoutes)
+app.use('/api/foodscan', requireMongoConnection, foodScanRoutes)
 app.use('/api/diet', requireMongoConnection, dietRoutes)
 // Workout routes are not blanket-guarded: the workout plan is static data and
 // must stay available even when MongoDB is down (see workoutRoutes.js).
